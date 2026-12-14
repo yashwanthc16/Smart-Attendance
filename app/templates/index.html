@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FacePulse AI — Smart Attendance Management</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">FP</div>
+        <div>
+          <h1>FacePulse AI</h1>
+          <p>Smart Attendance System</p>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <div class="nav-section-label">Attendance Kiosk</div>
+        <button class="nav-btn active" data-tab="scanner">
+          <span>📷</span> Live Attendance
+        </button>
+
+        <div class="nav-section-label">Admin Dashboard</div>
+        <button class="nav-btn admin-only" data-tab="enroll">
+          <span>🧑‍🎓</span> Student Enrollment
+          <span class="lock-icon">🔒</span>
+        </button>
+        <button class="nav-btn admin-only" data-tab="records">
+          <span>📋</span> Attendance Logs
+          <span class="lock-icon">🔒</span>
+        </button>
+        <button class="nav-btn admin-only" data-tab="analytics">
+          <span>📊</span> Analytics & ML
+          <span class="lock-icon">🔒</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="admin-session-box" class="admin-session-box">
+          <button id="btn-open-login" class="btn btn-primary full-width">Admin Login</button>
+          <div id="admin-logged-in" class="hidden">
+            <div class="admin-user-row">
+              <span class="badge badge-green">Admin</span>
+              <strong id="admin-username-label">admin</strong>
+            </div>
+            <button id="btn-logout" class="btn btn-secondary btn-sm full-width">Logout</button>
+          </div>
+        </div>
+        <div class="engine-badge">
+          <span class="dot"></span>
+          <div>
+            <small>Active ML Backend</small>
+            <strong id="backend-label">{{ backend }}</strong>
+          </div>
+        </div>
+        <a href="/docs" target="_blank" class="docs-link">Open API Docs ↗</a>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h2 id="page-title">Live Attendance Scanner</h2>
+          <p id="page-subtitle">Real-time facial recognition, quality gating, and automatic check-in</p>
+        </div>
+        <div id="admin-kpis" class="topbar-actions hidden">
+          <div class="kpi-pill">
+            <span>Today's Attendance</span>
+            <strong id="top-rate">0%</strong>
+          </div>
+          <div class="kpi-pill">
+            <span>Enrolled</span>
+            <strong id="top-enrolled">0</strong>
+          </div>
+        </div>
+      </header>
+
+      <!-- TAB 1: LIVE SCANNER -->
+      <section id="tab-scanner" class="tab-panel active">
+        <div class="scanner-grid">
+          <div class="card camera-card">
+            <div class="card-header">
+              <h3>Camera Feed & Detection Overlay</h3>
+              <div class="controls-row">
+                <button id="btn-start-cam" class="btn btn-primary">Start Webcam</button>
+                <button id="btn-stop-cam" class="btn btn-secondary" disabled>Stop</button>
+                <label class="toggle-label">
+                  <input type="checkbox" id="chk-auto-scan" />
+                  <span>Auto-Scan (2s)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="viewport-wrap">
+              <video id="scanner-video" autoplay muted playsinline></video>
+              <canvas id="scanner-overlay"></canvas>
+              <div id="camera-placeholder" class="placeholder">
+                <p>Click <strong>Start Webcam</strong> for live attendance with 3-frame anti-spoof liveness verification.</p>
+              </div>
+            </div>
+
+            <div class="scanner-footer">
+              <button id="btn-scan-now" class="btn btn-success" disabled>Capture & Mark Attendance</button>
+              <span id="scan-latency" class="muted">Latency: —</span>
+            </div>
+          </div>
+
+          <div class="card results-card">
+            <div class="card-header">
+              <h3>Recognition Results</h3>
+              <span id="scan-status-badge" class="badge badge-neutral">Idle</span>
+            </div>
+            <div id="recognition-results" class="results-list">
+              <p class="empty-state">No scans run yet. Start the webcam and capture a live frame to mark attendance.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: STUDENT ENROLLMENT -->
+      <section id="tab-enroll" class="tab-panel">
+        <div class="enroll-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>Enroll / Update Student</h3>
+            </div>
+            <form id="enroll-form" class="form-stack">
+              <div class="form-row">
+                <label>
+                  Student ID *
+                  <input type="text" id="enroll-code" placeholder="e.g. CS202601" required />
+                </label>
+                <label>
+                  Full Name *
+                  <input type="text" id="enroll-name" placeholder="e.g. Aarav Sharma" required />
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  Department
+                  <input type="text" id="enroll-dept" value="Computer Science" />
+                </label>
+                <label>
+                  Email
+                  <input type="email" id="enroll-email" placeholder="aarav@college.edu" />
+                </label>
+              </div>
+
+              <div class="capture-box">
+                <div class="capture-header">
+                  <span>Face Samples (recommend 2–5 angles)</span>
+                  <div class="controls-row">
+                    <button type="button" id="btn-enroll-cam" class="btn btn-secondary btn-sm">Open Camera</button>
+                    <button type="button" id="btn-enroll-snap" class="btn btn-primary btn-sm" disabled>Snap Sample</button>
+                    <label class="btn btn-outline btn-sm upload-label">
+                      Add Files
+                      <input type="file" id="enroll-file-input" accept="image/*" multiple hidden />
+                    </label>
+                  </div>
+                </div>
+                <video id="enroll-video" autoplay muted playsinline class="hidden"></video>
+                <div id="sample-strip" class="sample-strip">
+                  <p class="empty-state">No face samples added yet.</p>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-success">Save Student & Extract Face Embeddings</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Enrolled Directory</h3>
+              <button id="btn-refresh-students" class="btn btn-secondary btn-sm">Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Samples</th>
+                    <th>Avg Quality</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="students-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ATTENDANCE RECORDS -->
+      <section id="tab-records" class="tab-panel">
+        <div class="card">
+          <div class="card-header wrap">
+            <h3>Attendance Records</h3>
+            <div class="controls-row wrap">
+              <input type="date" id="filter-date" />
+              <select id="filter-dept">
+                <option value="All">All Departments</option>
+              </select>
+              <select id="filter-status">
+                <option value="All">All Statuses</option>
+                <option value="Present">Present</option>
+                <option value="Late">Late</option>
+                <option value="Excused">Excused</option>
+                <option value="Absent">Absent</option>
+              </select>
+              <input type="text" id="filter-search" placeholder="Search name or ID..." />
+              <button id="btn-filter-records" class="btn btn-primary btn-sm">Apply</button>
+              <button id="btn-export-csv" class="btn btn-success btn-sm">Export CSV</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Student ID</th>
+                  <th>Name</th>
+                  <th>Department</th>
+                  <th>Check-In</th>
+                  <th>Check-Out</th>
+                  <th>Status</th>
+                  <th>Confidence</th>
+                  <th>Source</th>
+                </tr>
+              </thead>
+              <tbody id="attendance-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: ANALYTICS & ML -->
+      <section id="tab-analytics" class="tab-panel">
+        <div class="kpi-grid">
+          <div class="card kpi-card">
+            <span>Total Students</span>
+            <strong id="kpi-total">0</strong>
+          </div>
+          <div class="card kpi-card">
+            <span>Present Today</span>
+            <strong id="kpi-present" class="text-green">0</strong>
+          </div>
+          <div class="card kpi-card">
+            <span>Late Today</span>
+            <strong id="kpi-late" class="text-amber">0</strong>
+          </div>
+          <div class="card kpi-card">
+            <span>Absent Today</span>
+            <strong id="kpi-absent" class="text-rose">0</strong>
+          </div>
+          <div class="card kpi-card">
+            <span>Avg Match Confidence</span>
+            <strong id="kpi-conf">0%</strong>
+          </div>
+        </div>
+
+        <div class="analytics-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>7-Day Attendance Trend</h3>
+            </div>
+            <div id="trend-chart" class="chart-box"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Department Breakdown (Today)</h3>
+            </div>
+            <div id="dept-bars" class="dept-bars"></div>
+          </div>
+        </div>
+
+        <div class="analytics-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>ML Pipeline & Attendance Settings</h3>
+            </div>
+            <form id="settings-form" class="form-stack">
+              <label>
+                Cosine Similarity Threshold (<span id="threshold-val">0.78</span>)
+                <input type="range" id="set-threshold" min="0.50" max="0.96" step="0.01" value="0.78" />
+              </label>
+              <div class="form-row">
+                <label>
+                  Late Cutoff Time
+                  <input type="time" id="set-late-time" value="09:15" />
+                </label>
+                <label>
+                  Check-Out Cooldown (min)
+                  <input type="number" id="set-cooldown" min="0" max="720" value="5" />
+                </label>
+              </div>
+              <label>
+                Scanner Mode
+                <select id="set-mode">
+                  <option value="check_in">Check-In Only (Prevent Duplicates)</option>
+                  <option value="check_out">Check-In & Check-Out</option>
+                </select>
+              </label>
+              <button type="submit" class="btn btn-primary">Save Settings</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Classifier Cross-Validation Benchmark</h3>
+              <button id="btn-run-eval" class="btn btn-success btn-sm">Run Benchmark</button>
+            </div>
+            <p id="eval-message" class="muted">
+              Evaluates Cosine Nearest-Prototype, Linear SVM, RBF SVM, and Cosine KNN on enrolled face embeddings using Stratified K-Fold CV.
+            </p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Classifier</th>
+                    <th>Accuracy</th>
+                    <th>Precision</th>
+                    <th>Recall</th>
+                    <th>Macro F1</th>
+                  </tr>
+                </thead>
+                <tbody id="eval-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="login-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="card-header">
+        <h3>Admin Dashboard Sign In</h3>
+        <button type="button" id="btn-close-login" class="btn btn-secondary btn-sm">✕</button>
+      </div>
+      <p class="muted">Sign in to enroll students, view attendance logs, export CSV reports, and configure ML settings.</p>
+      <form id="login-form" class="form-stack">
+        <label>
+          Username
+          <input type="text" id="login-username" value="admin" required />
+        </label>
+        <label>
+          Password
+          <input type="password" id="login-password" placeholder="Enter admin password" required />
+        </label>
+        <p class="muted demo-hint">Default credentials: <code>admin</code> / <code>admin123</code> (override via env vars)</p>
+        <button type="submit" class="btn btn-primary full-width">Sign In to Admin Dashboard</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

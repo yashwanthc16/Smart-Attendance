@@ -1,0 +1,32 @@
+{
+  "dataset_source": "enrolled_database",
+  "backend": "hybrid_hog_lbp",
+  "num_identities": 20,
+  "num_samples": 80,
+  "classifiers": {
+    "Cosine Nearest-Prototype": {
+      "accuracy": 100.0,
+      "precision_macro": 100.0,
+      "recall_macro": 100.0,
+      "f1_macro": 100.0
+    },
+    "Linear SVM": {
+      "accuracy": 100.0,
+      "precision_macro": 100.0,
+      "recall_macro": 100.0,
+      "f1_macro": 100.0
+    },
+    "RBF SVM": {
+      "accuracy": 100.0,
+      "precision_macro": 100.0,
+      "recall_macro": 100.0,
+      "f1_macro": 100.0
+    },
+    "Cosine KNN": {
+      "accuracy": 100.0,
+      "precision_macro": 100.0,
+      "recall_macro": 100.0,
+      "f1_macro": 100.0
+    }
+  }
+}
